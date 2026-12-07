@@ -5,3 +5,8 @@ deployment/inji/inji-oneclick-complete/sources/
 *.p12
 .env
 /deployment/inji/external/postgres/config.env
+
+# Generated run output and backups (kept local, not tracked)
+*.dump
+/deployment/inji/inji-oneclick-complete/reports/
+/deployment/inji/inji-oneclick-complete/backups/
