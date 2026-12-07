@@ -496,7 +496,7 @@ case "$MODE" in
  --render) preflight; fetch_sources; select_deploy_modules; render;;
  --deploy) preflight; fetch_sources; select_deploy_modules; deploy;;
  --status) preflight; status;;
- --validate) preflight; NS_CERTIFY="$NS_CERTIFY" NS_VERIFY="$NS_VERIFY" NS_MIMOTO="$NS_MIMOTO" NS_WEB="$NS_WEB" "$ROOT/tools/validate.sh";;
+ --validate) preflight; [[ -x "$ROOT/tools/validate.sh" ]] || { echo "tools/validate.sh is not present in this repository; --validate is unavailable" >&2; exit 1; }; NS_CERTIFY="$NS_CERTIFY" NS_VERIFY="$NS_VERIFY" NS_MIMOTO="$NS_MIMOTO" NS_WEB="$NS_WEB" "$ROOT/tools/validate.sh";;
  --all) preflight; fetch_sources; select_deploy_modules; apply_db; render; deploy;;
  --help|-h) cat <<'USAGE'
 Usage: ./deploy.sh [--inventory|--preflight|--fetch|--database-plan|--database-apply|--render|--deploy|--status|--all]

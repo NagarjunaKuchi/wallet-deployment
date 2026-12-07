@@ -5,7 +5,7 @@ set -Eeuo pipefail
 umask 077
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="${ENV_FILE:-$ROOT/config/identity.env}"
-[[ -f "$ENV_FILE" ]] || { echo "Missing $ENV_FILE; copy config/identity.env.example" >&2; exit 2; }
+[[ -f "$ENV_FILE" ]] || { echo "Missing $ENV_FILE; copy identity.env.example (next to this script) to config/identity.env" >&2; exit 2; }
 # shellcheck disable=SC1090
 source "$ENV_FILE"
 MODE="${1:---check}"

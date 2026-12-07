@@ -1,0 +1,30 @@
+name: lint
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# Report-only for now: existing findings are known (see the Phase 1 audit).
+# Remove continue-on-error from a step once its findings are cleared.
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: bash syntax check
+        continue-on-error: true
+        run: find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 -n1 bash -n
+
+      - name: shellcheck
+        continue-on-error: true
+        run: find . -name '*.sh' -not -path './.git/*' -print0 | xargs -0 shellcheck -S warning
+
+      - name: yamllint
+        continue-on-error: true
+        run: |
+          pip install --user yamllint
+          yamllint -d '{extends: relaxed, ignore: ["**/templates/**"], rules: {line-length: disable}}' .

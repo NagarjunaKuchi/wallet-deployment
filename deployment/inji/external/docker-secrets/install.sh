@@ -17,7 +17,7 @@ function installing_secrets() {
   echo Enter  docker registry username
   read USERNAME
   echo Enter  docker registry Password/Token
-  read PASSWORD
+  read -rs PASSWORD; echo
   echo Enter docker registry email account
   read EMAIL
   echo Creating docker secret

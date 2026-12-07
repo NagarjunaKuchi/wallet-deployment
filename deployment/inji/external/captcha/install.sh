@@ -18,11 +18,11 @@ function Prereg_Captcha() {
   echo Please enter the recaptcha admin site key for domain $PREREG_HOST
   read SITE_KEY
   echo Please enter the recaptcha admin secret key for domain $PREREG_HOST
-  read SECRET_KEY
+  read -rs SECRET_KEY; echo
   echo Please enter the recaptcha admin site key for domain $RESIDENT_HOST
   read RSITE_KEY
   echo Please enter the recaptcha admin secret key for domain $RESIDENT_HOST
-  read RSECRET_KEY
+  read -rs RSECRET_KEY; echo
 
   echo Setting up captcha secrets
   kubectl -n $NS create secret generic mosip-captcha --from-literal=prereg-captcha-site-key=$SITE_KEY --from-literal=prereg-captcha-secret-key=$SECRET_KEY --from-literal=resident-captcha-site-key=$RSITE_KEY --from-literal=resident-captcha-secret-key=$RSECRET_KEY --dry-run=client -o yaml | kubectl apply -f -
