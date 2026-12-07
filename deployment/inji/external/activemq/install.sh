@@ -18,9 +18,12 @@ function installing_Activemq() {
   helm repo update
 
   echo Installing Activemq
+  # Optional pin: set ACTIVEMQ_CHART_VERSION (default: latest in the repo, as before).
+  local ver_args=()
+  if [ -n "${ACTIVEMQ_CHART_VERSION:-}" ]; then ver_args=(--version "$ACTIVEMQ_CHART_VERSION"); fi
   ACTIVEMQ_HOST=$(kubectl get cm global -o jsonpath={.data.mosip-activemq-host})
   echo Activemq host: $ACTIVEMQ_HOST
-  helm -n $NS install activemq mosip/activemq-artemis -f values.yaml --set istio.hosts[0]="$ACTIVEMQ_HOST" --wait
+  helm -n $NS install activemq mosip/activemq-artemis ${ver_args[@]+"${ver_args[@]}"} -f values.yaml --set istio.hosts[0]="$ACTIVEMQ_HOST" --wait
   return 0
 }
 

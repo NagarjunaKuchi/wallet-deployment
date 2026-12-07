@@ -12,14 +12,17 @@
 #   REPO_DIR    path to the 'inji' folder   (default: ~/wallet-deployment/deployment/inji)
 #   KUBECONFIG_FILE  path passed as $1 to each install.sh (optional)
 #   WAIT_TIMEOUT     seconds to wait for pods after each step (default: 600)
+#   STATE_FILE, LOG_DIR   where progress and logs are kept (defaults under $HOME)
+#   <COMPONENT>_CHART_VERSION  per-component chart pins, e.g. KAFKA_CHART_VERSION, ACTIVEMQ_CHART_VERSION,
+#                              KEYMANAGER_CHART_VERSION, KEYCLOAK_CHART_VERSION (defaults unchanged)
 
 set -uo pipefail
 
 REPO_DIR="${REPO_DIR:-$HOME/wallet-deployment/deployment/inji}"
 KUBECONFIG_FILE="${KUBECONFIG_FILE:-}"
 WAIT_TIMEOUT="${WAIT_TIMEOUT:-600}"
-STATE_FILE="$HOME/.inji-deploy.state"
-LOG_DIR="$HOME/inji-deploy-logs"
+STATE_FILE="${STATE_FILE:-$HOME/.inji-deploy.state}"
+LOG_DIR="${LOG_DIR:-$HOME/inji-deploy-logs}"
 mkdir -p "$LOG_DIR"
 touch "$STATE_FILE"
 

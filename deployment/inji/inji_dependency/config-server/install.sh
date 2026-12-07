@@ -7,7 +7,7 @@ if [ $# -ge 1 ] ; then
 fi
 
 NS=config-server
-CHART_VERSION=12.0.1
+CHART_VERSION="${CONFIG_SERVER_CHART_VERSION:-12.0.1}"
 
 read -p "Is conf-secrets module installed?(Y/n) " yn
 if [ $yn = "Y" ]; then read -p "Is values.yaml for config-server chart set correctly as part of Pre-requisites?(Y/n) " yn; fi
@@ -36,7 +36,7 @@ if [ $yn = "Y" ]
     ./copy_secrets.sh
 
     echo Installing config-server
-    helm -n $NS install config-server mosip/config-server -f values.yaml --wait --version $CHART_VERSION
+    helm -n $NS install config-server mosip/config-server -f values.yaml --wait --version "$CHART_VERSION"
     echo Installed Config-server.
   else
     echo Exiting the MOSIP installation. Please meet the pre-requisites and than start again.

@@ -8,6 +8,10 @@ ENV_FILE="${ENV_FILE:-$ROOT/config/identity.env}"
 [[ -f "$ENV_FILE" ]] || { echo "Missing $ENV_FILE; copy identity.env.example (next to this script) to config/identity.env" >&2; exit 2; }
 # shellcheck disable=SC1090
 source "$ENV_FILE"
+# Versions: override in the env file or the environment; defaults are the audited set.
+: "${ESIGNET_CHART_VERSION:=1.4.0}" "${OIDC_UI_CHART_VERSION:=1.0.1}" "${MOCK_CHART_VERSION:=0.12.0}"
+: "${REDIS_CHART_VERSION:=17.3.14}" "${SOFTHSM_CHART_VERSION:=12.0.1}" "${KEYCLOAK_INIT_CHART_VERSION:=12.0.1}"
+: "${ESIGNET_SOURCE_TAG:=v1.4.0}" "${MOCK_SOURCE_TAG:=v0.12.0}"
 MODE="${1:---check}"
 case "$MODE" in --check|--fetch|--render|--deploy|--status|--db-init) ;; *) echo 'Usage: ./deploy-esignet-stack.sh [--check|--fetch|--render|--db-init|--deploy|--status]' >&2; exit 2;; esac
 LOG_DIR="$ROOT/logs"; mkdir -p "$LOG_DIR"; chmod 700 "$LOG_DIR"
@@ -37,7 +41,7 @@ repo_setup(){ helm repo add mosip https://mosip.github.io/mosip-helm --force-upd
 ensure_sources(){
   mkdir -p "$ROOT/sources"
   local repo tag folder
-  for item in 'esignet v1.4.0' 'esignet-mock-services v0.12.0'; do
+  for item in "esignet $ESIGNET_SOURCE_TAG" "esignet-mock-services $MOCK_SOURCE_TAG"; do
     read -r repo tag <<< "$item"; folder="$ROOT/sources/$repo"
     if [[ ! -d "$folder/.git" ]]; then
       [[ ! -e "$folder" ]] || die "Refusing non-git source directory: $folder"
@@ -240,14 +244,14 @@ prepare_global(){
   copy_resource configmap config-server-share config-server esignet
 }
 prepare_redis(){
-  install_release redis redis bitnami/redis 17.3.14 "$ROOT/values/redis.yaml"
+  install_release redis redis bitnami/redis "$REDIS_CHART_VERSION" "$ROOT/values/redis.yaml"
   copy_resource secret redis redis config-server
   copy_resource secret redis redis mockid
   if kubectl get cm redis-config -n redis >/dev/null 2>&1; then copy_resource configmap redis-config redis mockid; fi
 }
 prepare_hsm(){
-  install_release softhsm-esignet softhsm mosip/softhsm 12.0.1 "$ROOT/values/softhsm-esignet.yaml"
-  install_release softhsm-mock-identity-system softhsm mosip/softhsm 12.0.1 "$ROOT/values/softhsm-mock-identity-system.yaml"
+  install_release softhsm-esignet softhsm mosip/softhsm "$SOFTHSM_CHART_VERSION" "$ROOT/values/softhsm-esignet.yaml"
+  install_release softhsm-mock-identity-system softhsm mosip/softhsm "$SOFTHSM_CHART_VERSION" "$ROOT/values/softhsm-mock-identity-system.yaml"
   copy_resource secret softhsm-esignet softhsm config-server
   copy_resource configmap softhsm-esignet-share softhsm esignet
   copy_resource secret softhsm-mock-identity-system softhsm mockid
@@ -307,13 +311,13 @@ prepare_keycloak(){
       need sops
       require_file "$KEYCLOAK_INIT_PRIVATE_VALUES_SOPS"
       sops --decrypt "$KEYCLOAK_INIT_PRIVATE_VALUES_SOPS" >/dev/null || die 'Cannot decrypt Keycloak client Secret values'
-      helm upgrade --install esignet-keycloak-init mosip/keycloak-init -n esignet --version 12.0.1 \
+      helm upgrade --install esignet-keycloak-init mosip/keycloak-init -n esignet --version "$KEYCLOAK_INIT_CHART_VERSION" \
         -f "$ROOT/values/esignet-keycloak-init.yaml" -f <(sops --decrypt "$KEYCLOAK_INIT_PRIVATE_VALUES_SOPS") \
         --wait --wait-for-jobs --timeout "${HELM_TIMEOUT:-15m}" --history-max 10 >/dev/null
     else
       [[ -n "${KEYCLOAK_INIT_PRIVATE_VALUES:-}" ]] || die 'Set KEYCLOAK_INIT_PRIVATE_VALUES_SOPS or KEYCLOAK_INIT_PRIVATE_VALUES for new Keycloak init'
       require_file "$KEYCLOAK_INIT_PRIVATE_VALUES"
-      helm upgrade --install esignet-keycloak-init mosip/keycloak-init -n esignet --version 12.0.1 \
+      helm upgrade --install esignet-keycloak-init mosip/keycloak-init -n esignet --version "$KEYCLOAK_INIT_CHART_VERSION" \
         -f "$ROOT/values/esignet-keycloak-init.yaml" -f "$KEYCLOAK_INIT_PRIVATE_VALUES" \
         --wait --wait-for-jobs --timeout "${HELM_TIMEOUT:-15m}" --history-max 10 >/dev/null
     fi
@@ -357,7 +361,7 @@ validate(){
 render(){
   repo_setup
   mkdir -p "$ROOT/rendered"
-  for spec in 'redis redis bitnami/redis 17.3.14' 'softhsm-esignet softhsm mosip/softhsm 12.0.1' 'softhsm-mock-identity-system softhsm mosip/softhsm 12.0.1' 'esignet esignet mosip/esignet 1.4.0' 'oidc-ui esignet mosip/oidc-ui 1.0.1' 'mock-identity-system mockid mosip/mock-identity-system 0.12.0' 'mock-relying-party-service esignet mosip/mock-relying-party-service 0.12.0' 'mock-relying-party-ui esignet mosip/mock-relying-party-ui 0.12.0'; do
+  for spec in "redis redis bitnami/redis $REDIS_CHART_VERSION" "softhsm-esignet softhsm mosip/softhsm $SOFTHSM_CHART_VERSION" "softhsm-mock-identity-system softhsm mosip/softhsm $SOFTHSM_CHART_VERSION" "esignet esignet mosip/esignet $ESIGNET_CHART_VERSION" "oidc-ui esignet mosip/oidc-ui $OIDC_UI_CHART_VERSION" "mock-identity-system mockid mosip/mock-identity-system $MOCK_CHART_VERSION" "mock-relying-party-service esignet mosip/mock-relying-party-service $MOCK_CHART_VERSION" "mock-relying-party-ui esignet mosip/mock-relying-party-ui $MOCK_CHART_VERSION"; do
     read -r rel namespace chart version <<< "$spec"
     require_file "$ROOT/values/$rel.yaml"
     helm template "$rel" "$chart" --version "$version" -n "$namespace" -f "$ROOT/values/$rel.yaml" > "$ROOT/rendered/$rel.yaml"
@@ -393,13 +397,13 @@ main(){
       # It should be a reviewed environment-specific ConfigMap (not derived blindly).
       kubectl get cm esignet-global -n esignet >/dev/null || die 'Missing esignet/esignet-global ConfigMap: supply via ENCRYPTED_RESOURCES'
       prepare_identity_config
-      install_release esignet esignet mosip/esignet 1.4.0 "$ROOT/values/esignet.yaml"
-      install_release oidc-ui esignet mosip/oidc-ui 1.0.1 "$ROOT/values/oidc-ui.yaml"
-          install_release mock-identity-system mockid mosip/mock-identity-system 0.12.0 "$ROOT/values/mock-identity-system.yaml"
+      install_release esignet esignet mosip/esignet "$ESIGNET_CHART_VERSION" "$ROOT/values/esignet.yaml"
+      install_release oidc-ui esignet mosip/oidc-ui "$OIDC_UI_CHART_VERSION" "$ROOT/values/oidc-ui.yaml"
+          install_release mock-identity-system mockid mosip/mock-identity-system "$MOCK_CHART_VERSION" "$ROOT/values/mock-identity-system.yaml"
       create_empty_secret esignet mock-relying-party-private-key-jwk client-private-key
       create_empty_secret esignet jwe-userinfo-service-secrets jwe-userinfo-private-key
-      install_release mock-relying-party-service esignet mosip/mock-relying-party-service 0.12.0 "$ROOT/values/mock-relying-party-service.yaml"
-      install_release mock-relying-party-ui esignet mosip/mock-relying-party-ui 0.12.0 "$ROOT/values/mock-relying-party-ui.yaml"
+      install_release mock-relying-party-service esignet mosip/mock-relying-party-service "$MOCK_CHART_VERSION" "$ROOT/values/mock-relying-party-service.yaml"
+      install_release mock-relying-party-ui esignet mosip/mock-relying-party-ui "$MOCK_CHART_VERSION" "$ROOT/values/mock-relying-party-ui.yaml"
       validate;;
   esac
 }
