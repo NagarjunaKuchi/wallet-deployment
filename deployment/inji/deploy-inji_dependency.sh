@@ -37,7 +37,7 @@ STEPS=(
   "conf-secrets|inji_dependency/conf-secrets|install.sh|-"
   "config-server|inji_dependency/config-server|install.sh|config-server"
   "artifactory|inji_dependency/artifactory|install.sh|artifactory"
-  "keymanager|inji_dependency/keymanager|install.sh|keymanager"
+  "keymanager|external/keymanager|install.sh|keymanager"
 )
 
 log()  { echo -e "\n[$(date +%H:%M:%S)] $*"; }
